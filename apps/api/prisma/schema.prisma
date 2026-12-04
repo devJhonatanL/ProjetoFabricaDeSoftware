@@ -1,0 +1,207 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model agendamento {
+  id                   BigInt        @id @default(autoincrement())
+  ordem_servico_numero String        @unique @db.VarChar(15)
+  tecnico_id           BigInt
+  data_visita          DateTime      @db.Date
+  horario_visita       DateTime      @db.Time(6)
+  observacoes          String?       @db.VarChar(500)
+  ordem_servico        ordem_servico @relation(fields: [ordem_servico_numero], references: [numero], onDelete: NoAction, onUpdate: NoAction)
+  funcionario          funcionario   @relation(fields: [tecnico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tecnico_id], map: "ix_agendamento_tecnico")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model cliente {
+  id                   BigInt               @id @default(autoincrement())
+  tipo_pessoa          tipo_pessoa
+  nome_ou_razao_social String               @db.VarChar(150)
+  cpf_ou_cnpj          String               @unique @db.VarChar(14)
+  nascimento           DateTime?            @db.Date
+  telefone             String               @db.VarChar(11)
+  email                String               @db.VarChar(254)
+  endereco             String               @db.VarChar(200)
+  cidade               String               @db.VarChar(80)
+  uf                   String               @db.Char(2)
+  status               status_cadastro      @default(ATIVO)
+  ordem_servico        ordem_servico[]
+  servico_contratado   servico_contratado[]
+}
+
+model credencial_acesso {
+  id               BigInt      @id @default(autoincrement())
+  funcionario_id   BigInt      @unique
+  senha_hash       String      @db.Char(60)
+  senha_temporaria Boolean     @default(true)
+  funcionario      funcionario @relation(fields: [funcionario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessao           sessao[]
+}
+
+model execucao {
+  id                   BigInt               @id @default(autoincrement())
+  ordem_servico_numero String               @unique @db.VarChar(15)
+  inicio               DateTime             @default(now()) @db.Timestamptz(6)
+  atividades           String?              @db.VarChar(2000)
+  observacoes          String?              @db.VarChar(500)
+  resultado            String?              @db.VarChar(1000)
+  data_conclusao       DateTime?            @db.Timestamptz(6)
+  ordem_servico        ordem_servico        @relation(fields: [ordem_servico_numero], references: [numero], onDelete: NoAction, onUpdate: NoAction)
+  material_utilizado   material_utilizado[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model funcionario {
+  id                BigInt             @id @default(autoincrement())
+  codigo_interno    String             @unique @default(dbgenerated("('FUN-'::text || lpad((nextval('seq_funcionario_codigo_interno'::regclass))::text, 4, '0'::text))")) @db.VarChar(10)
+  nome              String             @db.VarChar(120)
+  cargo             String             @db.VarChar(80)
+  telefone          String             @db.VarChar(11)
+  email             String             @db.VarChar(254)
+  perfil            perfil_acesso
+  status            status_cadastro    @default(ATIVO)
+  agendamento       agendamento[]
+  credencial_acesso credencial_acesso?
+  historico_status  historico_status[]
+}
+
+model historico_status {
+  id                    BigInt        @id @default(autoincrement())
+  ordem_servico_numero  String        @db.VarChar(15)
+  funcionario_id        BigInt
+  status_anterior       status_os?
+  status_novo           status_os
+  data_hora             DateTime      @default(now()) @db.Timestamptz(6)
+  motivo_ou_observacoes String?       @db.VarChar(500)
+  funcionario           funcionario   @relation(fields: [funcionario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ordem_servico         ordem_servico @relation(fields: [ordem_servico_numero], references: [numero], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ordem_servico_numero], map: "ix_historico_os")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model material_utilizado {
+  id          BigInt   @id @default(autoincrement())
+  execucao_id BigInt
+  descricao   String   @db.VarChar(120)
+  quantidade  Decimal  @db.Decimal(10, 2)
+  unidade     String?  @db.VarChar(20)
+  execucao    execucao @relation(fields: [execucao_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ordem_servico {
+  numero                     String             @id @db.VarChar(15)
+  cliente_id                 BigInt
+  servico_contratado_id      BigInt
+  servico_solicitado         String             @db.VarChar(60)
+  descricao                  String             @db.VarChar(1000)
+  prioridade                 prioridade_os?
+  status                     status_os          @default(ABERTA)
+  data_abertura              DateTime           @default(now()) @db.Timestamptz(6)
+  endereco_atendimento       String             @db.VarChar(250)
+  justificativa_cancelamento String?            @db.VarChar(500)
+  agendamento                agendamento?
+  execucao                   execucao?
+  historico_status           historico_status[]
+  servico_contratado         servico_contratado @relation(fields: [servico_contratado_id, cliente_id], references: [id, cliente_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_os_contratacao_do_cliente")
+  cliente                    cliente            @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([data_abertura], map: "ix_os_data_abertura")
+  @@index([status], map: "ix_os_status")
+  @@index([cliente_id], map: "ix_os_cliente")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model plano {
+  id                 BigInt               @id @default(autoincrement())
+  nome               String               @db.VarChar(80)
+  descricao          String               @db.VarChar(500)
+  tipo_servico_id    BigInt
+  tipo_servico       tipo_servico         @relation(fields: [tipo_servico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  servico_contratado servico_contratado[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model servico_contratado {
+  id                  BigInt          @id @default(autoincrement())
+  cliente_id          BigInt
+  plano_id            BigInt
+  endereco_instalacao String          @db.VarChar(250)
+  status              status_cadastro @default(ATIVO)
+  ordem_servico       ordem_servico[]
+  cliente             cliente         @relation(fields: [cliente_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  plano               plano           @relation(fields: [plano_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id, cliente_id], map: "uq_contratacao_cliente")
+}
+
+model sessao {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  credencial_id     BigInt
+  ultima_atividade  DateTime          @default(now()) @db.Timestamptz(6)
+  revogada          Boolean           @default(false)
+  credencial_acesso credencial_acesso @relation(fields: [credencial_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([credencial_id], map: "ix_sessao_credencial")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model tipo_servico {
+  id        BigInt  @id @default(autoincrement())
+  nome      String  @db.VarChar(80)
+  descricao String? @db.VarChar(500)
+  plano     plano[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model contador_os {
+  ano    Int @id
+  ultimo Int
+}
+
+enum perfil_acesso {
+  ADMINISTRADOR
+  ATENDENTE
+  SUPERVISOR_TECNICO
+  TECNICO
+  GESTOR
+  OUTROS
+}
+
+enum prioridade_os {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+enum status_cadastro {
+  ATIVO
+  INATIVO
+}
+
+enum status_os {
+  ABERTA
+  AGENDADA
+  EM_ATENDIMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum tipo_pessoa {
+  PF
+  PJ
+}

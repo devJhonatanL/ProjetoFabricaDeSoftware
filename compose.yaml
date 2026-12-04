@@ -1,0 +1,87 @@
+name: sistema-os
+
+services:
+  db:
+    image: postgres:17-alpine
+    # Volta sozinho após reinício do Docker ou da máquina.
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Somente na máquina local; 5432 e 5433 já estão em uso por PostgreSQL instalados no Windows.
+      - "127.0.0.1:${POSTGRES_PORTA_HOST:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Executado só na primeira inicialização do volume: cria o banco de teste.
+      - ./banco/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    # `docker compose restart` e o reinício do Docker ignoram o depends_on: se a
+    # API subir antes do banco, o migrate deploy falha e o container encerra.
+    # Com a política de reinício, ela tenta de novo até o banco aceitar conexões.
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      # true somente com HTTPS (produção); em http://localhost o navegador descartaria o cookie.
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-false}
+      LOGIN_LIMITE_POR_MINUTO: ${LOGIN_LIMITE_POR_MINUTO:-10}
+      PORT: "3000"
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/saude || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORTA_HOST:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  backup:
+    # Backup diário do banco (RNF-08). Mesma versão do PostgreSQL do serviço db,
+    # para que pg_dump e pg_restore sejam compatíveis.
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/opt/backup/agendar.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      TZ: America/Sao_Paulo
+      BACKUP_HORARIO: ${BACKUP_HORARIO:-02:00}
+      BACKUP_RETENCAO_DIARIA: ${BACKUP_RETENCAO_DIARIA:-7}
+      BACKUP_RETENCAO_SEMANAL: ${BACKUP_RETENCAO_SEMANAL:-4}
+      BACKUP_RETENCAO_MENSAL: ${BACKUP_RETENCAO_MENSAL:-6}
+    volumes:
+      - ./scripts/backup:/opt/backup:ro
+      - ${BACKUP_PASTA_HOST:-./backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "sh", "/opt/backup/saude.sh"]
+      interval: 5m
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+volumes:
+  pgdata:

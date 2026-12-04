@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+coverage/
+.angular/
+apps/api/src/generated/
+*.log
+backups/
+*.tsbuildinfo
