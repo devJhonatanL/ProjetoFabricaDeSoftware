@@ -29,11 +29,11 @@ As portas **8080** e **5434** precisam estar livres. Se não estiverem, veja a s
 ### 3.1 Baixar o código
 
 ```powershell
-git clone https://github.com/devJhonatanL/sistema-agendamento-os.git
+https://github.com/devJhonatanL/ProjetoFabricaDeSoftware.git
 ```
 
 ```powershell
-cd sistema-agendamento-os
+cd ProjetoFabricaDeSoftware
 ```
 
 ### 3.2 Criar o arquivo de configuração (`.env`)
@@ -198,7 +198,7 @@ cd apps/web; npx -y npm@11 install; npm start
 
 Use `npx -y npm@11 install` em vez de `npm install`: o npm 10 falha com o erro `edgesOut`.
 
-**Alterações no banco** são feitas por migração SQL escrita à mão em `apps/api/prisma/migrations/`. Nunca use `prisma migrate dev` nem `prisma db push`: eles apagariam gatilhos, CHECKs e índices que o Prisma não representa. Detalhes no `CLAUDE.md` e em `docs/decisoes.md`.
+**Alterações no banco** são feitas por migração SQL escrita à mão em `apps/api/prisma/migrations/`. Nunca use `prisma migrate dev` nem `prisma db push`: eles apagariam gatilhos, CHECKs e índices que o Prisma não representa.
 
 ## 8. Testes
 
