@@ -38,7 +38,7 @@ export class OrdensServicoController {
   }
 
   @Put(':numero')
-  @Perfis('ADMINISTRADOR', 'ATENDENTE')
+  @Perfis('ADMINISTRADOR', 'ATENDENTE', 'SUPERVISOR_TECNICO')
   editarSolicitacao(@Param('numero') numero: string, @Body() corpo: unknown) {
     return this.ordens.editarSolicitacao(numero, corpo);
   }

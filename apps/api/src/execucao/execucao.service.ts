@@ -200,7 +200,7 @@ export class ExecucaoService {
       if (!status || status === 'CONCLUIDA' || status === 'CANCELADA') throw transicaoInvalida();
       const permitidos: perfil_acesso[] =
         status === 'ABERTA' || status === 'AGENDADA'
-          ? ['ADMINISTRADOR', 'ATENDENTE']
+          ? ['ADMINISTRADOR', 'ATENDENTE', 'SUPERVISOR_TECNICO']
           : ['ADMINISTRADOR', 'SUPERVISOR_TECNICO'];
       if (!permitidos.includes(usuario.perfil)) throw ErroApi.semPermissao();
 

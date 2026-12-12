@@ -299,7 +299,7 @@ export class ListaOs implements OnInit {
 
   /** UC-12: a solicitação só é editável por Administrador ou Atendente, com a OS Aberta ou Agendada. */
   protected podeEditar(os: OsItem): boolean {
-    return this.sessao.temPerfil('ADMINISTRADOR', 'ATENDENTE') && (os.status === 'ABERTA' || os.status === 'AGENDADA');
+    return this.sessao.temPerfil('ADMINISTRADOR', 'ATENDENTE', 'SUPERVISOR_TECNICO') && (os.status === 'ABERTA' || os.status === 'AGENDADA');
   }
 
   ngOnInit(): void {

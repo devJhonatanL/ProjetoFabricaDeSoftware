@@ -260,7 +260,7 @@ export class DetalheOs implements OnInit {
   /** UC-12: só antes do início do atendimento, por Administrador ou Atendente. */
   protected readonly podeEditar = computed(() => {
     const status = this.os()?.status;
-    return this.sessao.temPerfil('ADMINISTRADOR', 'ATENDENTE') && (status === 'ABERTA' || status === 'AGENDADA');
+    return this.sessao.temPerfil('ADMINISTRADOR', 'ATENDENTE', 'SUPERVISOR_TECNICO') && (status === 'ABERTA' || status === 'AGENDADA');
   });
 
   /** UC-13: Administrador ou Supervisor técnico agenda OS Aberta e reagenda OS Agendada. */

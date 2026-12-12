@@ -181,7 +181,7 @@ export class AcoesOs {
       iniciar: executor && os.status === 'AGENDADA',
       executar: executor && os.status === 'EM_ATENDIMENTO',
       cancelar:
-        (inicial && (admin || this.sessao.temPerfil('ATENDENTE'))) ||
+        (inicial && (supervisao || this.sessao.temPerfil('ATENDENTE'))) ||
         (emCurso && supervisao),
     };
   });
